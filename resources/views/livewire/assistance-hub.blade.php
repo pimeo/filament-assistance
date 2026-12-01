@@ -2,8 +2,10 @@
     $t = fn (string $key, array $replace = []): string => __('filament-assistance::assistance.hub.'.$key, $replace);
 @endphp
 <div x-data="filamentAssistanceHub()" x-cloak class="contents">
-    {{-- Dock: FAB always visible; recording chrome to its left when capturing. --}}
-    <div class="fixed right-6 bottom-6 z-[80] flex items-center gap-2">
+    {{-- Dock: FAB always visible; recording chrome to its left when capturing.
+         z-[25]: above the page content, below the Filament topbar (z-30, with its dropdowns),
+         the mobile sidebar (z-30) and the modals (z-40+). --}}
+    <div class="fixed right-6 bottom-6 z-[25] flex items-center gap-2">
         {{-- Mini toolbar while recording / uploading (left of the FAB). --}}
         <div
             x-show="recording || uploading"
@@ -81,12 +83,12 @@
         <div
             x-show="! hubCollapsed"
             x-cloak
-            class="pointer-events-none fixed inset-0 z-[70] flex items-end justify-end p-4 pb-[5.5rem]"
+            class="pointer-events-none fixed inset-0 z-[25] flex items-end justify-end p-4 pb-[5.5rem]"
             role="dialog"
             aria-modal="false"
             aria-label="{{ $t('fab_open', ['brand' => $brandName]) }}"
         >
-            <div class="pointer-events-auto relative flex max-h-[min(90vh,calc(100vh-7.5rem))] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+            <div class="pointer-events-auto relative flex max-h-[min(90dvh,calc(100dvh-10.5rem))] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
                 <header class="flex items-center justify-between gap-x-3 border-b border-gray-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-gray-900">
                     <div class="min-w-0">
                         <p class="text-primary-600 dark:text-primary-400 text-xs font-medium tracking-wide uppercase">
