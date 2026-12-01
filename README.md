@@ -1,6 +1,6 @@
 # Filament Assistance
 
-In-app help hub for **Filament 5** panels, extracted from Cariamas:
+In-app help hub for **Filament 5** panels.
 
 - **Floating hub** (FAB, bottom-right) on every panel page, persisted across SPA navigation
 - **Support tickets** created from anywhere: text, **screen recording**, **voice recording** or file, with technical context (URL, browser, app version)
@@ -115,10 +115,6 @@ Shows a small "N new replies" widget linking to the tickets. It ships structural
 - FAQ bodies (RichEditor HTML) are sanitized at render time.
 - Attachments: stored with the server-detected MIME; only an allow-list of media types is served inline, everything else is forced to download with `X-Content-Type-Options: nosniff`.
 - Internal-note attachments are only reachable by agents.
-
-## Migrating from the in-app Cariamas code
-
-The table names are unchanged (`support_tickets`, `support_messages`, `support_attachments`, `staff_faq_categories`, `staff_faq_items`, `app_release_notes`) and the migration skips tables that already exist, so existing data is kept. See `UPGRADING-FROM-CARIAMAS.md`.
 
 ## Tests
 
