@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Pimeo\FilamentAssistance;
+
+use Illuminate\Support\Facades\Gate;
+use Livewire\Livewire;
+use Pimeo\FilamentAssistance\Console\PurgeAttachmentsCommand;
+use Pimeo\FilamentAssistance\Contracts\AssistanceAccess;
+use Pimeo\FilamentAssistance\Livewire\AssistanceHub;
+use Pimeo\FilamentAssistance\Models\SupportTicket;
+use Pimeo\FilamentAssistance\Policies\SupportTicketPolicy;
+use Spatie\LaravelPackageTools\Commands\InstallCommand;
+use Spatie\LaravelPackageTools\Package;
+use Spatie\LaravelPackageTools\PackageServiceProvider;
+
+class FilamentAssistanceServiceProvider extends PackageServiceProvider
+{
+    public static string $name = 'filament-assistance';
+
+    public function configurePackage(Package $package): void
+    {
+        $package
+            ->name(static::$name)
+            ->hasConfigFile()
+            ->hasViews()
+            ->hasTranslations()
+            ->hasRoutes('web')
+            ->hasMigration('create_filament_assistance_tables')
+            ->hasCommand(PurgeAttachmentsCommand::class)
+            ->hasInstallCommand(function (InstallCommand $command): void {
+                $command
+                    ->publishConfigFile()
+                    ->publishMigrations()
+                    ->askToRunMigrations();
+            });
+    }
+
+    public function packageRegistered(): void
+    {
+        $this->app->singleton(AssistanceAccess::class, fn ($app) => $app->make(
+            config('filament-assistance.access') ?? Access\RoleAttributeAccess::class
+        ));
+    }
+
+    public function packageBooted(): void
+    {
+        Gate::policy(SupportTicket::class, SupportTicketPolicy::class);
+
+        Livewire::component('filament-assistance-hub', AssistanceHub::class);
+    }
+}

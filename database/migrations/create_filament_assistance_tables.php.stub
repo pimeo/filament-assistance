@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+use Pimeo\FilamentAssistance\FilamentAssistance;
+
+/**
+ * Idempotent: every table is guarded by hasTable() so an application that
+ * already owns these tables (e.g. migrating from in-app code) can adopt it.
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        $users = (new (FilamentAssistance::userModel()))->getTable();
+
+        if (! Schema::hasTable('support_tickets')) {
+            Schema::create('support_tickets', function (Blueprint $table) use ($users): void {
+                $table->id();
+                $table->foreignId('created_by')->constrained($users)->cascadeOnDelete();
+                $table->foreignId('assignee_id')->nullable()->constrained($users)->nullOnDelete();
+                $table->string('title');
+                $table->text('description')->nullable();
+                $table->string('status', 32)->default('open')->index();
+                $table->string('page_url', 2048)->nullable();
+                $table->text('user_agent')->nullable();
+                $table->string('app_version')->nullable();
+                $table->timestamp('creator_last_read_at')->nullable();
+                $table->timestamps();
+            });
+        }
+
+        if (! Schema::hasTable('support_messages')) {
+            Schema::create('support_messages', function (Blueprint $table) use ($users): void {
+                $table->id();
+                $table->foreignId('support_ticket_id')->constrained('support_tickets')->cascadeOnDelete();
+                $table->foreignId('user_id')->constrained($users)->cascadeOnDelete();
+                $table->text('body');
+                $table->boolean('is_internal')->default(false);
+                $table->timestamps();
+            });
+        }
+
+        if (! Schema::hasTable('support_attachments')) {
+            Schema::create('support_attachments', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('support_message_id')->constrained('support_messages')->cascadeOnDelete();
+                $table->string('disk')->default('local');
+                $table->string('path');
+                $table->string('original_name');
+                $table->string('mime')->nullable();
+                $table->unsignedBigInteger('size_bytes')->default(0);
+                $table->string('kind', 32)->default('upload');
+                $table->timestamp('recorded_at')->nullable();
+                $table->timestamps();
+
+                $table->index('created_at');
+            });
+        }
+
+        if (! Schema::hasTable('app_release_notes')) {
+            Schema::create('app_release_notes', function (Blueprint $table): void {
+                $table->id();
+                $table->string('title');
+                $table->text('body');
+                $table->timestamp('published_at')->nullable();
+                $table->boolean('is_published')->default(false);
+                $table->timestamps();
+
+                $table->index(['is_published', 'published_at']);
+            });
+        }
+
+        if (! Schema::hasTable('staff_faq_categories')) {
+            Schema::create('staff_faq_categories', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('parent_id')->nullable()->constrained('staff_faq_categories')->nullOnDelete();
+                $table->string('name');
+                $table->string('slug')->unique();
+                $table->unsignedInteger('sort')->default(0)->index();
+                $table->timestamps();
+            });
+        }
+
+        if (! Schema::hasTable('staff_faq_items')) {
+            Schema::create('staff_faq_items', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('staff_faq_category_id')->constrained('staff_faq_categories')->cascadeOnDelete();
+                $table->string('question');
+                $table->longText('body');
+                $table->json('media')->nullable();
+                $table->unsignedInteger('sort')->default(0);
+                $table->boolean('is_published')->default(true)->index();
+                $table->timestamps();
+
+                $table->index(['staff_faq_category_id', 'sort']);
+            });
+        }
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('staff_faq_items');
+        Schema::dropIfExists('staff_faq_categories');
+        Schema::dropIfExists('app_release_notes');
+        Schema::dropIfExists('support_attachments');
+        Schema::dropIfExists('support_messages');
+        Schema::dropIfExists('support_tickets');
+    }
+};
