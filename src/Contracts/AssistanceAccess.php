@@ -25,7 +25,7 @@ interface AssistanceAccess
     /**
      * Query of every support agent.
      *
-     * @return Builder<Model>
+     * @return Builder<covariant Model>
      */
     public function agentsQuery(): Builder;
 }
