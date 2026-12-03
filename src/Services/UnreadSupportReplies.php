@@ -6,51 +6,69 @@ namespace Pimeo\FilamentAssistance\Services;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Pimeo\FilamentAssistance\FilamentAssistance;
 use Pimeo\FilamentAssistance\Models\SupportTicket;
+use Pimeo\FilamentAssistance\Models\SupportTicketRead;
 
 class UnreadSupportReplies
 {
     /**
-     * Tickets created by the user with a newer public reply from someone else.
+     * Tickets the user created or is assigned to, with a newer public reply from someone else.
      *
      * @return Collection<int, SupportTicket>
      */
     public function forUser(?Authenticatable $user, int $limit = 10): Collection
     {
-        if ($user === null || ! FilamentAssistance::access()->canUseAssistance($user)) {
+        if ($user === null || ! $this->canTrack($user)) {
             return collect();
         }
 
-        $latestReply = DB::table('support_messages')
-            ->select('support_ticket_id')
-            ->selectRaw('MAX(created_at) as latest_reply_at')
-            ->where('is_internal', false)
-            ->where('user_id', '!=', $user->getAuthIdentifier())
-            ->groupBy('support_ticket_id');
-
         return SupportTicket::query()
-            ->where('support_tickets.created_by', $user->getAuthIdentifier())
-            ->joinSub($latestReply, 'latest_replies', function ($join): void {
-                $join->on('support_tickets.id', '=', 'latest_replies.support_ticket_id');
-            })
-            ->where(function ($query): void {
-                $query->whereNull('support_tickets.creator_last_read_at')
-                    ->orWhereColumn('latest_replies.latest_reply_at', '>', 'support_tickets.creator_last_read_at');
-            })
-            ->orderByDesc('latest_replies.latest_reply_at')
-            ->select('support_tickets.*')
+            ->visibleTo($user)
+            ->unreadFor($user)
+            ->latest('updated_at')
             ->limit($limit)
             ->get();
     }
 
-    public function markCreatorRead(SupportTicket $ticket, ?Authenticatable $user): void
+    public function countForUser(?Authenticatable $user): int
     {
-        if (! $ticket->isCreatedBy($user)) {
+        if ($user === null || ! $this->canTrack($user)) {
+            return 0;
+        }
+
+        return SupportTicket::query()->visibleTo($user)->unreadFor($user)->count();
+    }
+
+    /** Marks the whole thread as read by the user, now. */
+    public function markRead(SupportTicket $ticket, ?Authenticatable $user): void
+    {
+        if ($user === null) {
             return;
         }
 
-        $ticket->forceFill(['creator_last_read_at' => now()])->saveQuietly();
+        $now = now();
+
+        SupportTicketRead::query()->updateOrCreate(
+            ['support_ticket_id' => $ticket->getKey(), 'user_id' => $user->getAuthIdentifier()],
+            ['last_read_at' => $now],
+        );
+
+        // Legacy column, kept in sync for apps that still read it.
+        if ($ticket->isCreatedBy($user)) {
+            $ticket->forceFill(['creator_last_read_at' => $now])->saveQuietly();
+        }
+    }
+
+    /** @deprecated Use markRead(), which tracks every participant. */
+    public function markCreatorRead(SupportTicket $ticket, ?Authenticatable $user): void
+    {
+        $this->markRead($ticket, $user);
+    }
+
+    private function canTrack(Authenticatable $user): bool
+    {
+        return FilamentAssistance::access()->canUseAssistance($user)
+            || FilamentAssistance::access()->isAgent($user);
     }
 }

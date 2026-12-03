@@ -41,6 +41,12 @@ class SupportTicketPolicy
         return FilamentAssistance::access()->isAgent($user);
     }
 
+    /** Agents triage, creators may label their own tickets. */
+    public function updateTags(Authenticatable $user, SupportTicket $ticket): bool
+    {
+        return FilamentAssistance::access()->isAgent($user) || $ticket->isCreatedBy($user);
+    }
+
     public function writeInternalNote(Authenticatable $user, SupportTicket $ticket): bool
     {
         return FilamentAssistance::access()->isAgent($user);

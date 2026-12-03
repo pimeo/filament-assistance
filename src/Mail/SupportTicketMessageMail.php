@@ -9,7 +9,6 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Str;
 use Pimeo\FilamentAssistance\FilamentAssistance;
 use Pimeo\FilamentAssistance\Models\SupportMessage;
 use Pimeo\FilamentAssistance\Models\SupportTicket;
@@ -36,7 +35,7 @@ class SupportTicketMessageMail extends Mailable
             markdown: 'filament-assistance::mail.ticket-message',
             with: [
                 'ticket' => $this->ticket,
-                'excerpt' => Str::limit(strip_tags($this->supportMessage->body), 200),
+                'excerpt' => $this->supportMessage->excerpt(200),
                 'url' => FilamentAssistance::ticketUrl($this->ticket),
             ],
         );

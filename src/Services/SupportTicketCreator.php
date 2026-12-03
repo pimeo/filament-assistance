@@ -78,21 +78,32 @@ class SupportTicketCreator
         bool $isInternal = false,
         ?UploadedFile $attachment = null,
         SupportAttachmentKind $kind = SupportAttachmentKind::Upload,
+        ?SupportMessage $replyTo = null,
+        bool $isHtml = false,
     ): SupportMessage {
         if ($isInternal && ! FilamentAssistance::access()->isAgent($author)) {
             throw new InvalidArgumentException('Only support agents can write internal notes.');
+        }
+
+        if ($replyTo !== null && (
+            (string) $replyTo->support_ticket_id !== (string) $ticket->getKey()
+            || ($replyTo->is_internal && ! $isInternal) // a public reply must never expose an internal note
+        )) {
+            throw new InvalidArgumentException('The quoted message does not belong to this ticket.');
         }
 
         if ($attachment instanceof UploadedFile) {
             $this->assertAcceptable($attachment);
         }
 
-        $message = DB::transaction(function () use ($ticket, $author, $body, $isInternal, $attachment, $kind): SupportMessage {
+        $message = DB::transaction(function () use ($ticket, $author, $body, $isInternal, $attachment, $kind, $replyTo, $isHtml): SupportMessage {
             $message = SupportMessage::query()->create([
                 'support_ticket_id' => $ticket->id,
                 'user_id' => $author->getAuthIdentifier(),
                 'body' => $body,
                 'is_internal' => $isInternal,
+                'is_html' => $isHtml,
+                'reply_to_id' => $replyTo?->getKey(),
             ]);
 
             if ($attachment instanceof UploadedFile) {
@@ -107,6 +118,32 @@ class SupportTicketCreator
         $this->notifier->messageCreated($message, $author);
 
         return $message;
+    }
+
+    /** Rewrites the body (as rich text) and flags the message as edited. No mail is sent. */
+    public function updateMessage(SupportMessage $message, string $body): SupportMessage
+    {
+        $message->forceFill([
+            'body' => $body,
+            'is_html' => true,
+            'edited_at' => now(),
+        ])->save();
+
+        return $message;
+    }
+
+    /** Deletes the message and its attachment files; quotes of it lose their link. */
+    public function deleteMessage(SupportMessage $message): void
+    {
+        $attachments = $message->attachments()->get();
+
+        DB::transaction(function () use ($message): void {
+            $message->attachments()->delete();
+            $message->delete();
+        });
+
+        // Files go once the rows are gone, so a failed transaction keeps them.
+        $attachments->each(fn (SupportAttachment $attachment) => $attachment->deleteFile());
     }
 
     private function storeAttachment(SupportMessage $message, UploadedFile $file, SupportAttachmentKind $kind): SupportAttachment

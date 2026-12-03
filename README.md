@@ -4,12 +4,15 @@ In-app help hub for **Filament 5** panels.
 
 - **Floating hub** (FAB, bottom-right) on every panel page, persisted across SPA navigation
 - **Support tickets** created from anywhere: text, **screen recording**, **voice recording** or file, with technical context (URL, browser, app version)
-- Conversation thread, **internal notes** for agents, status, assignment (auto-assigned when only one agent exists)
+- Conversation thread, **internal notes** for agents, status (open, pending, awaiting customer, closed), assignment (auto-assigned when only one agent exists)
+- **Bulk status change** from the tickets table (agents only)
+- **Tags** (configurable in `filament-assistance.tags`; defaults: Évolution, Amélioration, Anomalie, Discussion, Relecture): column, filter, per-ticket action (agents and creator), bulk "Add tags"
+- **Rich-text replies** (Filament RichEditor, sanitized when rendered), **quote & reply**, authors can **edit** or **delete** their own messages
 - **E-mail notifications** (new ticket → agents, reply / status → creator + assignee)
 - Private attachments streamed through an authorized route, with retention purge
 - **Internal FAQ** (nested categories, search, media) and **release notes** ("What's new")
 - "Create a FAQ entry from this ticket" action
-- Unread-replies tracking + a Blade component for non-Filament layouts
+- **Unread replies** per user (creator and assignee): "Unread" tab with a counter on the tickets list, bold title + envelope icon per ticket, read again when the ticket is opened; plus a Blade component for non-Filament layouts
 - FR / EN translations
 
 ## Requirements
@@ -20,7 +23,14 @@ PHP 8.3+, Laravel 13, Filament 5, Livewire 4.
 
 ```bash
 composer require pimeo/filament-assistance
-php artisan filament-assistance:install   # publishes config + migration, asks to migrate
+php artisan filament-assistance:install   # publishes config + migrations, asks to migrate
+```
+
+Upgrading an existing install: publish the new migrations (already published ones keep their file name) and migrate.
+
+```bash
+php artisan vendor:publish --tag=filament-assistance-migrations
+php artisan migrate
 ```
 
 Local development (path repository):
@@ -111,7 +121,7 @@ Shows a small "N new replies" widget linking to the tickets. It ships structural
 
 ## Security notes
 
-- Message bodies are plain text and always rendered escaped.
+- Message bodies are either plain text (legacy, hub quick replies), rendered escaped, or RichEditor HTML, sanitized at render time (`SupportMessage::renderedBody()`). A public reply can never quote an internal note.
 - FAQ bodies (RichEditor HTML) are sanitized at render time.
 - Attachments: stored with the server-detected MIME; only an allow-list of media types is served inline, everything else is forced to download with `X-Content-Type-Options: nosniff`.
 - Internal-note attachments are only reachable by agents.

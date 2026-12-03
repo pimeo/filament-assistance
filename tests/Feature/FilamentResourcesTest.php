@@ -115,12 +115,12 @@ class FilamentResourcesTest extends TestCase
         $this->actingAs($agent);
         Livewire::test(ViewSupportTicket::class, ['record' => $ticket->getRouteKey()])
             ->callAction('assign', data: ['assignee_id' => $other->id])
-            ->set('replyBody', 'Note interne')
-            ->set('replyInternal', true)
+            ->set('replyData.body', '<p>Note interne</p>')
+            ->set('replyData.internal', true)
             ->call('submitReply');
 
         $this->assertSame($other->id, $ticket->fresh()->assignee_id);
-        $this->assertTrue(SupportMessage::query()->where('body', 'Note interne')->sole()->is_internal);
+        $this->assertTrue(SupportMessage::query()->where('body', '<p>Note interne</p>')->sole()->is_internal);
     }
 
     public function test_staff_reply_cannot_be_internal(): void
@@ -130,11 +130,11 @@ class FilamentResourcesTest extends TestCase
 
         $this->actingAs($staff);
         Livewire::test(ViewSupportTicket::class, ['record' => $ticket->getRouteKey()])
-            ->set('replyBody', 'Tentative')
-            ->set('replyInternal', true)
+            ->set('replyData.body', '<p>Tentative</p>')
+            ->set('replyData.internal', true)
             ->call('submitReply');
 
-        $this->assertFalse(SupportMessage::query()->where('body', 'Tentative')->sole()->is_internal);
+        $this->assertFalse(SupportMessage::query()->where('body', '<p>Tentative</p>')->sole()->is_internal);
     }
 
     public function test_create_faq_from_ticket(): void

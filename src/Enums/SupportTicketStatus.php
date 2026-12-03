@@ -11,6 +11,7 @@ enum SupportTicketStatus: string implements HasColor, HasLabel
 {
     case Open = 'open';
     case Pending = 'pending';
+    case AwaitingCustomer = 'awaiting_customer';
     case Closed = 'closed';
 
     public function getLabel(): string
@@ -29,6 +30,7 @@ enum SupportTicketStatus: string implements HasColor, HasLabel
         return match ($this) {
             self::Open => 'success',
             self::Pending => 'warning',
+            self::AwaitingCustomer => 'info',
             self::Closed => 'gray',
         };
     }

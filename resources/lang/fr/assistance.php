@@ -9,7 +9,16 @@ return [
     'status' => [
         'open' => 'Ouvert',
         'pending' => 'En attente',
+        'awaiting_customer' => 'En attente client',
         'closed' => 'Fermé',
+    ],
+
+    'tags' => [
+        'evolution' => 'Évolution',
+        'improvement' => 'Amélioration',
+        'bug' => 'Anomalie',
+        'discussion' => 'Discussion',
+        'review' => 'Relecture',
     ],
 
     'resources' => [
@@ -61,22 +70,34 @@ return [
         'parent' => 'Catégorie parente',
         'questions' => 'Questions',
         'content' => 'Contenu',
+        'tags' => 'Tags',
     ],
 
     'actions' => [
         'send' => 'Envoyer',
         'close' => 'Fermer',
         'change_status' => 'Changer le statut',
+        'bulk_change_status' => 'Changer le statut',
         'assign' => 'Assigner',
         'create_faq' => 'Créer une FAQ',
+        'edit_tags' => 'Tags',
+        'bulk_add_tags' => 'Ajouter des tags',
+        'quote' => 'Citer et répondre',
+        'edit_message' => 'Modifier',
+        'delete_message' => 'Supprimer',
+        'cancel_quote' => 'Annuler la citation',
     ],
 
     'notifications' => [
         'status_updated' => 'Statut mis à jour',
+        'statuses_updated' => '{0} Aucun statut modifié|{1} Statut mis à jour pour :count ticket|[2,*] Statut mis à jour pour :count tickets',
         'assigned' => 'Assignation enregistrée',
         'faq_created' => 'FAQ créée',
         'empty_message' => 'Message vide',
         'message_sent' => 'Message envoyé',
+        'tags_updated' => 'Tags mis à jour',
+        'message_updated' => 'Message modifié',
+        'message_deleted' => 'Message supprimé',
     ],
 
     'thread' => [
@@ -86,6 +107,9 @@ return [
         'internal_badge' => 'Note interne',
         'internal_toggle' => 'Note interne (visible des agents uniquement, non envoyée par e-mail)',
         'open_full' => 'Ouvrir le ticket complet',
+        'edited' => 'modifié',
+        'replying_to' => 'En réponse à :name',
+        'delete_confirm' => 'Supprimer définitivement ce message et ses pièces jointes ?',
     ],
 
     'attachment' => [
@@ -103,6 +127,11 @@ return [
         'title' => 'Assistance — nouvelles réponses',
         'open' => 'Ouvrir le ticket',
         'count' => '{1} :count réponse Assistance|[2,*] :count réponses Assistance',
+        'indicator' => 'Nouvelle réponse non lue',
+        'tabs' => [
+            'all' => 'Tous',
+            'unread' => 'Non lus',
+        ],
     ],
 
     'purged' => '{0} Aucune pièce jointe purgée.|{1} :count pièce jointe purgée.|[2,*] :count pièces jointes purgées.',

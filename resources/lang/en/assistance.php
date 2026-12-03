@@ -9,7 +9,16 @@ return [
     'status' => [
         'open' => 'Open',
         'pending' => 'Pending',
+        'awaiting_customer' => 'Awaiting customer',
         'closed' => 'Closed',
+    ],
+
+    'tags' => [
+        'evolution' => 'Feature request',
+        'improvement' => 'Improvement',
+        'bug' => 'Bug',
+        'discussion' => 'Discussion',
+        'review' => 'Review',
     ],
 
     'resources' => [
@@ -61,22 +70,34 @@ return [
         'parent' => 'Parent category',
         'questions' => 'Questions',
         'content' => 'Content',
+        'tags' => 'Tags',
     ],
 
     'actions' => [
         'send' => 'Send',
         'close' => 'Close',
         'change_status' => 'Change status',
+        'bulk_change_status' => 'Change status',
         'assign' => 'Assign',
         'create_faq' => 'Create FAQ entry',
+        'edit_tags' => 'Tags',
+        'bulk_add_tags' => 'Add tags',
+        'quote' => 'Quote and reply',
+        'edit_message' => 'Edit',
+        'delete_message' => 'Delete',
+        'cancel_quote' => 'Cancel quote',
     ],
 
     'notifications' => [
         'status_updated' => 'Status updated',
+        'statuses_updated' => '{0} No status changed|{1} Status updated for :count ticket|[2,*] Status updated for :count tickets',
         'assigned' => 'Assignee saved',
         'faq_created' => 'FAQ entry created',
         'empty_message' => 'Empty message',
         'message_sent' => 'Message sent',
+        'tags_updated' => 'Tags updated',
+        'message_updated' => 'Message updated',
+        'message_deleted' => 'Message deleted',
     ],
 
     'thread' => [
@@ -86,6 +107,9 @@ return [
         'internal_badge' => 'Internal note',
         'internal_toggle' => 'Internal note (agents only, not emailed)',
         'open_full' => 'Open full ticket',
+        'edited' => 'edited',
+        'replying_to' => 'Replying to :name',
+        'delete_confirm' => 'Permanently delete this message and its attachments?',
     ],
 
     'attachment' => [
@@ -103,6 +127,11 @@ return [
         'title' => 'Support — new replies',
         'open' => 'Open ticket',
         'count' => '{1} :count support reply|[2,*] :count support replies',
+        'indicator' => 'New unread reply',
+        'tabs' => [
+            'all' => 'All',
+            'unread' => 'Unread',
+        ],
     ],
 
     'purged' => '{0} No attachment purged.|{1} :count attachment purged.|[2,*] :count attachments purged.',

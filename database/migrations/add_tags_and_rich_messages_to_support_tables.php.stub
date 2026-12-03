@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Ticket tags, rich-text (HTML) messages, quoted replies and edit tracking.
+ * Existing messages stay plain text (is_html = false).
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        if (! Schema::hasColumn('support_tickets', 'tags')) {
+            Schema::table('support_tickets', function (Blueprint $table): void {
+                $table->json('tags')->nullable();
+            });
+        }
+
+        if (! Schema::hasColumn('support_messages', 'is_html')) {
+            Schema::table('support_messages', function (Blueprint $table): void {
+                $table->boolean('is_html')->default(false);
+                $table->foreignId('reply_to_id')->nullable()->constrained('support_messages')->nullOnDelete();
+                $table->timestamp('edited_at')->nullable();
+            });
+        }
+    }
+
+    public function down(): void
+    {
+        if (Schema::hasColumn('support_messages', 'is_html')) {
+            Schema::table('support_messages', function (Blueprint $table): void {
+                $table->dropConstrainedForeignId('reply_to_id');
+                $table->dropColumn(['is_html', 'edited_at']);
+            });
+        }
+
+        if (Schema::hasColumn('support_tickets', 'tags')) {
+            Schema::table('support_tickets', function (Blueprint $table): void {
+                $table->dropColumn('tags');
+            });
+        }
+    }
+};

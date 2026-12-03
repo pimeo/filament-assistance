@@ -9,7 +9,9 @@ use Livewire\Livewire;
 use Pimeo\FilamentAssistance\Console\PurgeAttachmentsCommand;
 use Pimeo\FilamentAssistance\Contracts\AssistanceAccess;
 use Pimeo\FilamentAssistance\Livewire\AssistanceHub;
+use Pimeo\FilamentAssistance\Models\SupportMessage;
 use Pimeo\FilamentAssistance\Models\SupportTicket;
+use Pimeo\FilamentAssistance\Policies\SupportMessagePolicy;
 use Pimeo\FilamentAssistance\Policies\SupportTicketPolicy;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
 use Spatie\LaravelPackageTools\Package;
@@ -27,7 +29,11 @@ class FilamentAssistanceServiceProvider extends PackageServiceProvider
             ->hasViews()
             ->hasTranslations()
             ->hasRoutes('web')
-            ->hasMigration('create_filament_assistance_tables')
+            ->hasMigrations([
+                'create_filament_assistance_tables',
+                'create_support_ticket_reads_table',
+                'add_tags_and_rich_messages_to_support_tables',
+            ])
             ->hasCommand(PurgeAttachmentsCommand::class)
             ->hasInstallCommand(function (InstallCommand $command): void {
                 $command
@@ -47,6 +53,7 @@ class FilamentAssistanceServiceProvider extends PackageServiceProvider
     public function packageBooted(): void
     {
         Gate::policy(SupportTicket::class, SupportTicketPolicy::class);
+        Gate::policy(SupportMessage::class, SupportMessagePolicy::class);
 
         Livewire::component('filament-assistance-hub', AssistanceHub::class);
     }

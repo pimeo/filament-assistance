@@ -81,6 +81,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Ticket tags
+    |--------------------------------------------------------------------------
+    |
+    | key => Filament color. Labels come from the translation key
+    | "filament-assistance::assistance.tags.{key}" (falls back to the key).
+    | Add your own keys here and their labels in published translations.
+    |
+    */
+
+    'tags' => [
+        'evolution' => 'info',
+        'improvement' => 'success',
+        'bug' => 'danger',
+        'discussion' => 'gray',
+        'review' => 'warning',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Routes
     |--------------------------------------------------------------------------
     */

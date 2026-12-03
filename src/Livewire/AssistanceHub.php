@@ -191,7 +191,7 @@ class AssistanceHub extends Component
         $ticket = SupportTicket::query()->findOrFail($ticketId);
         Gate::authorize('view', $ticket);
 
-        app(UnreadSupportReplies::class)->markCreatorRead($ticket, auth()->user());
+        app(UnreadSupportReplies::class)->markRead($ticket, auth()->user());
 
         $this->activeTicketId = $ticket->id;
         $this->screen = 'thread';
@@ -432,7 +432,7 @@ class AssistanceHub extends Component
         }
 
         $ticket = SupportTicket::query()
-            ->with(['messages.author', 'messages.attachments', 'creator', 'assignee'])
+            ->with(['messages.author', 'messages.attachments', 'messages.replyTo.author', 'creator', 'assignee'])
             ->find($this->activeTicketId);
 
         if ($ticket === null || ! Gate::allows('view', $ticket)) {

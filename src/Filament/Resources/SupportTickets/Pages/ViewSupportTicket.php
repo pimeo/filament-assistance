@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Pimeo\FilamentAssistance\Filament\Resources\SupportTickets\Pages;
 
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
@@ -24,6 +26,7 @@ use Pimeo\FilamentAssistance\Models\SupportTicket;
 use Pimeo\FilamentAssistance\Services\SupportNotifier;
 use Pimeo\FilamentAssistance\Services\SupportTicketCreator;
 use Pimeo\FilamentAssistance\Services\UnreadSupportReplies;
+use Pimeo\FilamentAssistance\Support\SupportTicketTags;
 
 /**
  * @property-read SupportTicket $record
@@ -34,15 +37,26 @@ class ViewSupportTicket extends ViewRecord
 
     protected string $view = 'filament-assistance::filament.view-support-ticket';
 
-    public string $replyBody = '';
+    /** @var array<string, mixed>|null */
+    public ?array $replyData = [];
 
-    public bool $replyInternal = false;
+    /** Message quoted by the reply being written. */
+    public ?int $replyToId = null;
+
+    /** Toolbar of every rich-text message editor (no file upload: attachments have their own flow). */
+    public const EDITOR_TOOLBAR = [
+        ['bold', 'italic', 'underline', 'strike', 'link'],
+        ['bulletList', 'orderedList', 'blockquote', 'codeBlock'],
+        ['undo', 'redo'],
+    ];
 
     public function mount(int|string $record): void
     {
         parent::mount($record);
 
-        app(UnreadSupportReplies::class)->markCreatorRead($this->record, auth()->user());
+        $this->replyForm->fill();
+
+        app(UnreadSupportReplies::class)->markRead($this->record, auth()->user());
     }
 
     protected function getHeaderActions(): array
@@ -68,6 +82,23 @@ class ViewSupportTicket extends ViewRecord
                     $this->record->update(['status' => $to]);
                     $notifier->statusChanged($this->record, $from, $to, auth()->user());
                     Notification::make()->title($t('notifications.status_updated'))->success()->send();
+                }),
+
+            Action::make('editTags')
+                ->label($t('actions.edit_tags'))
+                ->icon(Heroicon::OutlinedTag)
+                ->visible(fn (): bool => SupportTicketTags::options() !== [] && Gate::allows('updateTags', $this->record))
+                ->schema([
+                    Select::make('tags')
+                        ->label($t('fields.tags'))
+                        ->multiple()
+                        ->options(fn (): array => SupportTicketTags::options()),
+                ])
+                ->fillForm(fn (): array => ['tags' => $this->record->tags ?? []])
+                ->action(function (array $data) use ($t): void {
+                    Gate::authorize('updateTags', $this->record);
+                    $this->record->forceFill(['tags' => SupportTicketTags::normalize($data['tags'] ?? [])])->save();
+                    Notification::make()->title($t('notifications.tags_updated'))->success()->send();
                 }),
 
             Action::make('assign')
@@ -144,13 +175,32 @@ class ViewSupportTicket extends ViewRecord
         return Gate::allows('writeInternalNote', $this->record);
     }
 
+    public function replyForm(Schema $schema): Schema
+    {
+        $t = fn (string $key): string => __('filament-assistance::assistance.'.$key);
+
+        return $schema
+            ->statePath('replyData')
+            ->components([
+                RichEditor::make('body')
+                    ->label($t('thread.reply'))
+                    ->toolbarButtons(self::EDITOR_TOOLBAR)
+                    ->maxLength(20000)
+                    ->required(),
+                Checkbox::make('internal')
+                    ->label($t('thread.internal_toggle'))
+                    ->visible(fn (): bool => $this->canWriteInternalNote()),
+            ]);
+    }
+
     public function submitReply(SupportTicketCreator $creator): void
     {
         Gate::authorize('reply', $this->record);
 
-        $this->validate(['replyBody' => ['required', 'string', 'max:10000']]);
+        $data = $this->replyForm->getState();
+        $body = (string) ($data['body'] ?? '');
 
-        if (trim($this->replyBody) === '') {
+        if (trim(html_entity_decode(strip_tags($body))) === '') {
             Notification::make()->title(__('filament-assistance::assistance.notifications.empty_message'))->danger()->send();
 
             return;
@@ -159,16 +209,122 @@ class ViewSupportTicket extends ViewRecord
         $creator->addReply(
             $this->record,
             auth()->user(),
-            $this->replyBody,
-            $this->replyInternal && $this->canWriteInternalNote(),
+            $body,
+            (bool) ($data['internal'] ?? false) && $this->canWriteInternalNote(),
+            replyTo: $this->quotedMessage,
+            isHtml: true,
         );
 
-        $this->replyBody = '';
-        $this->replyInternal = false;
+        $this->replyForm->fill();
+        $this->replyToId = null;
         $this->record->refresh();
-        unset($this->visibleMessages);
+        app(UnreadSupportReplies::class)->markRead($this->record, auth()->user());
+        unset($this->visibleMessages, $this->quotedMessage);
 
         Notification::make()->title(__('filament-assistance::assistance.notifications.message_sent'))->success()->send();
+    }
+
+    /** Quotes a visible message in the reply being written. */
+    public function quote(int $messageId): void
+    {
+        $this->replyToId = $this->findVisibleMessage($messageId)?->getKey();
+        unset($this->quotedMessage);
+    }
+
+    public function cancelQuote(): void
+    {
+        $this->replyToId = null;
+        unset($this->quotedMessage);
+    }
+
+    #[Computed]
+    public function quotedMessage(): ?SupportMessage
+    {
+        return $this->replyToId === null ? null : $this->findVisibleMessage($this->replyToId);
+    }
+
+    public function editMessageAction(): Action
+    {
+        $t = fn (string $key): string => __('filament-assistance::assistance.'.$key);
+
+        return Action::make('editMessage')
+            ->label($t('actions.edit_message'))
+            ->icon(Heroicon::OutlinedPencilSquare)
+            ->iconButton()
+            ->size('sm')
+            ->color('gray')
+            ->visible(fn (array $arguments): bool => $this->messageAllows('update', $arguments))
+            ->schema([
+                RichEditor::make('body')
+                    ->hiddenLabel()
+                    ->toolbarButtons(self::EDITOR_TOOLBAR)
+                    ->maxLength(20000)
+                    ->required(),
+            ])
+            ->fillForm(fn (array $arguments): array => [
+                'body' => $this->findVisibleMessage((int) ($arguments['message'] ?? 0))?->bodyAsHtml(),
+            ])
+            ->action(function (array $arguments, array $data, SupportTicketCreator $creator) use ($t): void {
+                $message = $this->findVisibleMessage((int) ($arguments['message'] ?? 0));
+                abort_if($message === null, 404);
+                Gate::authorize('update', $message);
+
+                $creator->updateMessage($message, (string) $data['body']);
+                unset($this->visibleMessages, $this->quotedMessage);
+
+                Notification::make()->title($t('notifications.message_updated'))->success()->send();
+            });
+    }
+
+    public function deleteMessageAction(): Action
+    {
+        $t = fn (string $key): string => __('filament-assistance::assistance.'.$key);
+
+        return Action::make('deleteMessage')
+            ->label($t('actions.delete_message'))
+            ->icon(Heroicon::OutlinedTrash)
+            ->iconButton()
+            ->size('sm')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalDescription($t('thread.delete_confirm'))
+            ->visible(fn (array $arguments): bool => $this->messageAllows('delete', $arguments))
+            ->action(function (array $arguments, SupportTicketCreator $creator) use ($t): void {
+                $message = $this->findVisibleMessage((int) ($arguments['message'] ?? 0));
+                abort_if($message === null, 404);
+                Gate::authorize('delete', $message);
+
+                $creator->deleteMessage($message);
+
+                if ($this->replyToId === $message->getKey()) {
+                    $this->replyToId = null;
+                }
+
+                unset($this->visibleMessages, $this->quotedMessage);
+
+                Notification::make()->title($t('notifications.message_deleted'))->success()->send();
+            });
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     */
+    private function messageAllows(string $ability, array $arguments): bool
+    {
+        $message = $this->findVisibleMessage((int) ($arguments['message'] ?? 0));
+
+        return $message !== null && Gate::allows($ability, $message);
+    }
+
+    private function findVisibleMessage(int $messageId): ?SupportMessage
+    {
+        foreach ($this->visibleMessages as $message) {
+            if ($message->getKey() === $messageId) {
+                return $message;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -177,7 +333,7 @@ class ViewSupportTicket extends ViewRecord
     #[Computed]
     public function visibleMessages(): array
     {
-        $messages = $this->record->messages()->with(['author', 'attachments'])->get();
+        $messages = $this->record->messages()->with(['author', 'attachments', 'replyTo.author'])->get();
 
         if (FilamentAssistance::access()->isAgent(auth()->user())) {
             return $messages->all();
