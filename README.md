@@ -12,6 +12,8 @@ In-app help hub for **Filament 5** panels.
 - Private attachments streamed through an authorized route, with retention purge
 - **Internal FAQ** (nested categories, search, media) and **release notes** ("What's new")
 - "Create a FAQ entry from this ticket" action
+- **Status tabs** on the tickets list, each with a counter: "All" (every ticket except closed ones), "Unread", "Open", "Pending", "Awaiting customer", "Closed"
+- **Statistics** above the tickets list (scoped to the tickets the user may see): open / pending / awaiting customer counts, tickets to close (with unassigned count for agents), closure rate, new tickets over 7 days with trend and sparkline, closed tickets over 7 days with net flow, average first response and resolution times (30 days), unanswered tickets, tickets inactive for 7 days, open bugs (when the `bug` tag is configured); plus a "Tickets by tag" chart (% of tickets per tag, filterable on all / not-closed / closed tickets)
 - **Unread replies** per user (creator and assignee): "Unread" tab with a counter on the tickets list, bold title + envelope icon per ticket, read again when the ticket is opened; plus a Blade component for non-Filament layouts
 - FR / EN translations
 
@@ -53,6 +55,7 @@ $panel->plugin(
         ->releaseNotes()                         // ->releaseNotes(false)
         ->recordings()                           // ->recordings(false) keeps only text/file modes
         ->floatingHub()                          // ->floatingHub(false) keeps only the resources
+        ->ticketStats()                          // ->ticketStats(false) hides the stats above the tickets list
 );
 ```
 

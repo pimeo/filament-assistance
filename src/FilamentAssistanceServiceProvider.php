@@ -33,6 +33,7 @@ class FilamentAssistanceServiceProvider extends PackageServiceProvider
                 'create_filament_assistance_tables',
                 'create_support_ticket_reads_table',
                 'add_tags_and_rich_messages_to_support_tables',
+                'add_closed_at_to_support_tickets_table',
             ])
             ->hasCommand(PurgeAttachmentsCommand::class)
             ->hasInstallCommand(function (InstallCommand $command): void {

@@ -249,6 +249,14 @@ class SupportTicketResource extends Resource
             ->deselectRecordsAfterCompletion();
     }
 
+    public static function getWidgets(): array
+    {
+        return [
+            Widgets\SupportTicketStatsWidget::class,
+            Widgets\SupportTicketTagsChartWidget::class,
+        ];
+    }
+
     public static function getPages(): array
     {
         return [

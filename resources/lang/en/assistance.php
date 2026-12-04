@@ -134,6 +134,48 @@ return [
         ],
     ],
 
+    'stats' => [
+        'status_description' => [
+            'open' => 'New, to be handled',
+            'pending' => 'Being worked on',
+            'awaiting_customer' => 'Waiting for the customer',
+            'closed' => 'Resolved',
+        ],
+        'to_close' => 'Tickets to close',
+        'to_close_description' => 'Open, pending or awaiting customer',
+        'to_close_unassigned' => ':count unassigned',
+        'closed_rate' => 'Closure rate',
+        'closed_rate_description' => ':closed closed out of :total ticket(s)',
+        'recent' => 'New tickets (:daysd)',
+        'recent_trend' => ':diff vs the previous :days days',
+        'first_response' => 'Avg. first response time',
+        'first_response_description' => '{1} Over :count ticket created in the last :days days|[2,*] Over :count tickets created in the last :days days',
+        'first_response_none' => 'No answer in the last :days days',
+        'closed_recently' => 'Closed (:daysd)',
+        'closed_recently_net' => 'Net: :net vs new tickets',
+        'resolution' => 'Avg. resolution time',
+        'resolution_description' => '{1} Over :count ticket closed in the last :days days|[2,*] Over :count tickets closed in the last :days days',
+        'resolution_none' => 'No ticket closed in the last :days days',
+        'tags' => [
+            'heading' => 'Tickets by tag',
+            'description' => '{0} No ticket|{1} Share of :count ticket holding each tag (a ticket may hold several)|[2,*] Share of :count tickets holding each tag (a ticket may hold several)',
+            'dataset' => '% of tickets',
+            'untagged' => 'Untagged',
+            'filters' => [
+                'all' => 'All tickets',
+                'active' => 'Not-closed tickets',
+                'closed' => 'Closed tickets',
+            ],
+        ],
+        'less_than_a_minute' => '< 1 min',
+        'unanswered' => 'Unanswered',
+        'unanswered_description' => 'Not-closed tickets never answered',
+        'inactive' => 'Inactive for :daysd',
+        'inactive_description' => 'Not closed: follow up or close',
+        'bugs' => 'Open bugs',
+        'bugs_description' => 'Tickets tagged “:tag”',
+    ],
+
     'purged' => '{0} No attachment purged.|{1} :count attachment purged.|[2,*] :count attachments purged.',
 
     'mail' => [

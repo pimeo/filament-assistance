@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use Pimeo\FilamentAssistance\Database\Factories\SupportTicketFactory;
 use Pimeo\FilamentAssistance\Enums\SupportTicketStatus;
@@ -24,6 +25,7 @@ use Pimeo\FilamentAssistance\FilamentAssistance;
  * @property string|null $description
  * @property SupportTicketStatus $status
  * @property list<string>|null $tags
+ * @property Carbon|null $closed_at
  */
 class SupportTicket extends Model
 {
@@ -43,6 +45,7 @@ class SupportTicket extends Model
         'app_version',
         'creator_last_read_at',
         'tags',
+        'closed_at',
     ];
 
     protected $attributes = [
@@ -55,7 +58,24 @@ class SupportTicket extends Model
             'status' => SupportTicketStatus::class,
             'creator_last_read_at' => 'datetime',
             'tags' => 'array',
+            'closed_at' => 'datetime',
         ];
+    }
+
+    /** Keeps closed_at in step with the status, whatever path changes it. */
+    protected static function booted(): void
+    {
+        static::saving(function (SupportTicket $ticket): void {
+            if (! $ticket->isDirty('status') && $ticket->exists) {
+                return;
+            }
+
+            if ($ticket->status === SupportTicketStatus::Closed) {
+                $ticket->closed_at ??= now();
+            } else {
+                $ticket->closed_at = null;
+            }
+        });
     }
 
     protected static function newFactory(): SupportTicketFactory
@@ -170,6 +190,26 @@ class SupportTicket extends Model
         }
 
         return $query->where($query->qualifyColumn('created_by'), $user->getAuthIdentifier());
+    }
+
+    /**
+     * Tickets still in progress (every status but closed).
+     *
+     * @param  Builder<SupportTicket>  $query
+     * @return Builder<SupportTicket>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('status'), '!=', SupportTicketStatus::Closed->value);
+    }
+
+    /**
+     * @param  Builder<SupportTicket>  $query
+     * @return Builder<SupportTicket>
+     */
+    public function scopeWithStatus(Builder $query, SupportTicketStatus $status): Builder
+    {
+        return $query->where($query->qualifyColumn('status'), $status->value);
     }
 
     public function isCreatedBy(?Authenticatable $user): bool

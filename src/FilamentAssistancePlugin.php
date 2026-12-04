@@ -32,6 +32,8 @@ class FilamentAssistancePlugin implements Plugin
 
     protected bool|Closure $registersResources = true;
 
+    protected bool|Closure $hasTicketStats = true;
+
     protected string|Closure|null $brandName = null;
 
     protected string|Closure|null $helpCenterUrl = null;
@@ -113,6 +115,14 @@ class FilamentAssistancePlugin implements Plugin
         return $this;
     }
 
+    /** Statistics widget shown above the ticket list. */
+    public function ticketStats(bool|Closure $condition = true): static
+    {
+        $this->hasTicketStats = $condition;
+
+        return $this;
+    }
+
     /** Set to false to register the resources yourself (e.g. subclasses). */
     public function resources(bool|Closure $condition = true): static
     {
@@ -161,6 +171,11 @@ class FilamentAssistancePlugin implements Plugin
     public function hasReleaseNotes(): bool
     {
         return (bool) $this->evaluate($this->hasReleaseNotes);
+    }
+
+    public function hasTicketStats(): bool
+    {
+        return (bool) $this->evaluate($this->hasTicketStats);
     }
 
     public function hasRecordings(): bool

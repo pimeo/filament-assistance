@@ -134,6 +134,48 @@ return [
         ],
     ],
 
+    'stats' => [
+        'status_description' => [
+            'open' => 'Nouveaux, à prendre en charge',
+            'pending' => 'En cours de traitement',
+            'awaiting_customer' => 'Réponse du client attendue',
+            'closed' => 'Résolus',
+        ],
+        'to_close' => 'Tickets à fermer',
+        'to_close_description' => 'Ouverts, en attente ou en attente client',
+        'to_close_unassigned' => 'dont :count non assigné(s)',
+        'closed_rate' => 'Taux de clôture',
+        'closed_rate_description' => ':closed fermé(s) sur :total ticket(s)',
+        'recent' => 'Nouveaux tickets (:days j)',
+        'recent_trend' => ':diff par rapport aux :days jours précédents',
+        'first_response' => 'Délai moyen de 1re réponse',
+        'first_response_description' => '{1} Sur :count ticket créé ces :days derniers jours|[2,*] Sur :count tickets créés ces :days derniers jours',
+        'first_response_none' => 'Aucune réponse sur les :days derniers jours',
+        'closed_recently' => 'Fermés (:days j)',
+        'closed_recently_net' => 'Solde : :net par rapport aux nouveaux tickets',
+        'resolution' => 'Délai moyen de résolution',
+        'resolution_description' => '{1} Sur :count ticket fermé ces :days derniers jours|[2,*] Sur :count tickets fermés ces :days derniers jours',
+        'resolution_none' => 'Aucun ticket fermé sur les :days derniers jours',
+        'tags' => [
+            'heading' => 'Répartition par tag',
+            'description' => '{0} Aucun ticket|{1} Part de :count ticket portant chaque tag (un ticket peut en porter plusieurs)|[2,*] Part des :count tickets portant chaque tag (un ticket peut en porter plusieurs)',
+            'dataset' => '% des tickets',
+            'untagged' => 'Sans tag',
+            'filters' => [
+                'all' => 'Tous les tickets',
+                'active' => 'Tickets non fermés',
+                'closed' => 'Tickets fermés',
+            ],
+        ],
+        'less_than_a_minute' => '< 1 min',
+        'unanswered' => 'Sans réponse',
+        'unanswered_description' => 'Tickets non fermés jamais répondus',
+        'inactive' => 'Inactifs depuis :days j',
+        'inactive_description' => 'Non fermés : à relancer ou à fermer',
+        'bugs' => 'Anomalies non fermées',
+        'bugs_description' => 'Tickets tagués « :tag »',
+    ],
+
     'purged' => '{0} Aucune pièce jointe purgée.|{1} :count pièce jointe purgée.|[2,*] :count pièces jointes purgées.',
 
     'mail' => [

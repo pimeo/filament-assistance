@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Date a ticket was (last) closed, cleared when it is reopened. Used for the
+ * resolution time statistics.
+ *
+ * Already closed tickets are backfilled with their updated_at: the best known
+ * approximation of their closing date (a later tag edit also moves it).
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        if (Schema::hasColumn('support_tickets', 'closed_at')) {
+            return;
+        }
+
+        Schema::table('support_tickets', function (Blueprint $table): void {
+            $table->timestamp('closed_at')->nullable()->index();
+        });
+
+        DB::table('support_tickets')
+            ->where('status', 'closed')
+            ->update(['closed_at' => DB::raw('updated_at')]);
+    }
+
+    public function down(): void
+    {
+        if (Schema::hasColumn('support_tickets', 'closed_at')) {
+            Schema::table('support_tickets', function (Blueprint $table): void {
+                $table->dropIndex(['closed_at']);
+                $table->dropColumn('closed_at');
+            });
+        }
+    }
+};

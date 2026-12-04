@@ -70,5 +70,6 @@ abstract class TestCase extends Orchestra
         (include __DIR__.'/../database/migrations/create_filament_assistance_tables.php.stub')->up();
         (include __DIR__.'/../database/migrations/create_support_ticket_reads_table.php.stub')->up();
         (include __DIR__.'/../database/migrations/add_tags_and_rich_messages_to_support_tables.php.stub')->up();
+        (include __DIR__.'/../database/migrations/add_closed_at_to_support_tickets_table.php.stub')->up();
     }
 }
