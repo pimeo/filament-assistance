@@ -248,6 +248,7 @@ return [
             'start' => 'Start',
             'start_hidden' => 'Start and hide the panel',
             'restart' => 'Start over',
+            'retry_upload' => 'Resend recording',
             'submit' => 'Send ticket',
         ],
         'modes' => [
@@ -271,7 +272,7 @@ return [
             'recorder_error' => 'Browser recording error.',
             'empty' => 'Empty recording. Keep the tab active while capturing, then try again.',
             'too_large' => 'File too large. Make the recording shorter.',
-            'timeout' => 'Upload took too long. Try again with “Start over”.',
+            'timeout' => 'Upload interrupted (slow or lost connection). Click “Resend recording”.',
             'failed' => 'Upload failed (:size MB). Try again or check PHP upload_max_filesize.',
         ],
     ],

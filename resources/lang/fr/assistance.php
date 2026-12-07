@@ -248,6 +248,7 @@ return [
             'start' => 'Démarrer',
             'start_hidden' => 'Démarrer et masquer le panneau',
             'restart' => 'Recommencer',
+            'retry_upload' => 'Renvoyer l’enregistrement',
             'submit' => 'Envoyer le ticket',
         ],
         'modes' => [
@@ -271,7 +272,7 @@ return [
             'recorder_error' => 'Erreur d’enregistrement navigateur.',
             'empty' => 'Enregistrement vide. Gardez l’onglet actif pendant la capture, puis réessayez.',
             'too_large' => 'Fichier trop volumineux. Raccourcissez l’enregistrement.',
-            'timeout' => 'Téléversement trop long. Réessayez avec « Recommencer ».',
+            'timeout' => 'Téléversement interrompu (connexion lente ou coupée). Cliquez sur « Renvoyer l’enregistrement ».',
             'failed' => 'Échec du téléversement (:size Mo). Réessayez ou vérifiez la limite PHP upload_max_filesize.',
         ],
     ],

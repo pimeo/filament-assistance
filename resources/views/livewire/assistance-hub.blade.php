@@ -547,7 +547,16 @@
                                                 {{ $t('stop') }}
                                             </x-filament::button>
                                         </span>
-                                        <span x-show="blobUrl && ! recording && ! uploading" x-cloak>
+                                        <span x-show="blobUrl && ! recording && ! uploading" x-cloak class="flex flex-wrap gap-2">
+                                            <x-filament::button
+                                                type="button"
+                                                size="sm"
+                                                color="primary"
+                                                x-show="pendingFile && ! pendingRecordingPath"
+                                                x-on:click="retryUpload()"
+                                            >
+                                                {{ $t('create.retry_upload') }}
+                                            </x-filament::button>
                                             <x-filament::button
                                                 type="button"
                                                 size="sm"
@@ -652,6 +661,8 @@
             recordingUploadUrl: @js(route(\Pimeo\FilamentAssistance\FilamentAssistance::routeName('recordings.store'))),
             /** Signed path kept in Alpine and passed into createTicket on submit. */
             pendingRecordingPath: null,
+            /** Last recorded File, kept after a failed upload so it can be re-sent. */
+            pendingFile: null,
             /**
              * Local collapse — panel stays in DOM while $open; x-show uses this flag.
              * window flag survives a late minimizeHub morph that would re-init Alpine.
@@ -884,39 +895,73 @@
                 const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
                 return match ? decodeURIComponent(match[1]) : '';
             },
+            /**
+             * POST the recording with XHR (upload progress). No overall deadline: a slow
+             * uplink can need minutes for a 2-min video. Abort only when the transfer
+             * stalls (no progress for STALL_MS) or the server never answers after the
+             * body is sent.
+             */
+            postRecording(file) {
+                const STALL_MS = 60_000;
+
+                return new Promise((resolve, reject) => {
+                    const formData = new FormData();
+                    formData.append('file', file, file.name || 'recording.webm');
+
+                    const xhr = new XMLHttpRequest();
+                    let stallTimer = null;
+                    const fail = (name) => {
+                        clearTimeout(stallTimer);
+                        const error = new Error(name);
+                        error.name = name;
+                        reject(error);
+                    };
+                    const armStallTimer = () => {
+                        clearTimeout(stallTimer);
+                        stallTimer = setTimeout(() => {
+                            xhr.abort();
+                            fail('AbortError');
+                        }, STALL_MS);
+                    };
+
+                    xhr.open('POST', this.recordingUploadUrl);
+                    xhr.withCredentials = true;
+                    xhr.responseType = 'json';
+                    xhr.setRequestHeader('Accept', 'application/json');
+                    xhr.setRequestHeader('X-CSRF-TOKEN', this.csrfToken());
+                    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+
+                    xhr.upload.onprogress = (e) => {
+                        armStallTimer();
+                        if (e.lengthComputable && e.total > 0) {
+                            const percent = Math.min(100, Math.round((e.loaded / e.total) * 100));
+                            this.statusLabel = `${i18n.uploading} ${percent} %`;
+                        }
+                    };
+                    // Body fully sent: give the server one more stall window to answer.
+                    xhr.upload.onload = () => armStallTimer();
+                    xhr.onload = () => {
+                        clearTimeout(stallTimer);
+                        if (xhr.status < 200 || xhr.status >= 300) {
+                            reject(new Error(`http-${xhr.status}`));
+                            return;
+                        }
+                        resolve(xhr.response);
+                    };
+                    xhr.onerror = () => fail('NetworkError');
+
+                    armStallTimer();
+                    xhr.send(formData);
+                });
+            },
             async uploadRecording(file) {
                 this.uploading = true;
+                this.pendingFile = file;
                 this.statusLabel = i18n.uploading;
                 const sizeMo = (file.size / (1024 * 1024)).toFixed(1);
 
                 try {
-                    const formData = new FormData();
-                    formData.append('file', file, file.name || 'recording.webm');
-
-                    const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 60_000);
-                    let response;
-                    try {
-                        response = await fetch(this.recordingUploadUrl, {
-                            method: 'POST',
-                            headers: {
-                                Accept: 'application/json',
-                                'X-CSRF-TOKEN': this.csrfToken(),
-                                'X-Requested-With': 'XMLHttpRequest',
-                            },
-                            body: formData,
-                            credentials: 'same-origin',
-                            signal: controller.signal,
-                        });
-                    } finally {
-                        clearTimeout(timeoutId);
-                    }
-
-                    if (!response.ok) {
-                        throw new Error(`http-${response.status}`);
-                    }
-
-                    const payload = await response.json();
+                    const payload = await this.postRecording(file);
                     const signedPath = payload?.path;
                     if (!signedPath) {
                         throw new Error('missing-path');
@@ -925,6 +970,7 @@
                     // Path in Alpine for createTicket(arg). Re-open via Alpine immediately
                     // (panel stays mounted while $open); sync Livewire for badge / server state.
                     this.pendingRecordingPath = signedPath;
+                    this.pendingFile = null;
                     this.revealHub();
                     this.$wire.finishRecordingUpload(signedPath);
                     this.statusLabel = i18n.done;
@@ -943,6 +989,12 @@
                     return false;
                 }
             },
+            /** Re-send the last recording after a failed upload, without recording again. */
+            async retryUpload() {
+                if (this.pendingFile && !this.uploading) {
+                    await this.uploadRecording(this.pendingFile);
+                }
+            },
             async submitTicket() {
                 if (this.uploading || this.recording) {
                     return;
@@ -953,6 +1005,7 @@
                 this.stop();
                 this.uploading = false;
                 this.pendingRecordingPath = null;
+                this.pendingFile = null;
                 if (this.blobUrl) {
                     URL.revokeObjectURL(this.blobUrl);
                 }
